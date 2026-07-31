@@ -1,0 +1,5 @@
+Site Down Alert — local_downalert
+Version: 1.1.8
+Released: 2026-05-30
+
+See version.php for the full changelog.
