@@ -1,11 +1,30 @@
 #!/usr/bin/env php
 <?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
 /**
  * Site Down Alert — Standalone Server Monitor v1.0.6
  * ====================================================
  * Comprehensive health monitor for Moodle server infrastructure.
  * Runs on any Linux server via crontab every 3 minutes.
  * Works on Vultr, AWS, DigitalOcean, Hetzner, OVH, Google Cloud, Azure, etc.
+ * @package    local_downalert
+ * @copyright  2026 LMS-Labs
+ * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ *
  * Requirements: PHP 7.4+ CLI with the curl extension.
  *
  * CHECKS PERFORMED
@@ -428,9 +447,9 @@ foreach ($sites as $site) {
 save_state($CONFIG['state_file'] ?? '/tmp/sitedown_state.json', $state);
 
 // ── Write status.json for the Moodle report page ──────────────────────────────
-$ok_cnt   = count(array_filter($run_results, function($r) { return $r['status'] === 'ok'; }));
-$warn_cnt = count(array_filter($run_results, function($r) { return $r['status'] === 'warn'; }));
-$down_cnt = count(array_filter($run_results, function($r) { return $r['status'] === 'down'; }));
+$ok_cnt   = count(array_filter($run_results, function ($r) { return $r['status'] === 'ok'; }));
+$warn_cnt = count(array_filter($run_results, function ($r) { return $r['status'] === 'warn'; }));
+$down_cnt = count(array_filter($run_results, function ($r) { return $r['status'] === 'down'; }));
 
 $status_json = [
     'generated'     => date('Y-m-d H:i:s'),
@@ -1420,7 +1439,7 @@ function check_load(array $thresholds): array {
 
 function check_cpu_stats(): array {
     // Read /proc/stat for CPU steal, iowait (snapshot approach — two reads 500ms apart for accuracy)
-    $read_stat = function(): array {
+    $read_stat = function (): array {
         if (!is_readable('/proc/stat')) return [];
         foreach (file('/proc/stat') as $line) {
             if (strpos($line, 'cpu ') === 0) {
