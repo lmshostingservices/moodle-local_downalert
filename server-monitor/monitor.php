@@ -2021,16 +2021,20 @@ function check_webserver_status(string $statusurl, array $config): array {
 function check_webserver_config(array $config): array {
     $ws = $config['_detected_webserver'] ?? 'nginx';
     if ($ws === 'nginx') {
-        $output = shell_exec("nginx -t 2>&1");
-        $ok = strpos((string)$output, 'ok') !== false;
-        return ['checked' => true, 'ok' => $ok, 'output' => trim((string)$output)];
+        $cmd = 'nginx -t';
+        $okword = 'successful';
     } else if (in_array($ws, ['apache2', 'httpd'])) {
-        $cmd    = $ws === 'apache2' ? 'apache2ctl configtest' : 'httpd -t';
-        $output = shell_exec("{$cmd} 2>&1");
-        $ok = strpos((string)$output, 'Syntax OK') !== false;
-        return ['checked' => true, 'ok' => $ok, 'output' => trim((string)$output)];
+        $cmd = $ws === 'apache2' ? 'apache2ctl configtest' : 'httpd -t';
+        $okword = 'Syntax OK';
+    } else {
+        return ['checked' => false];
     }
-    return ['checked' => false];
+    $output = trim((string) shell_exec("{$cmd} 2>&1"));
+    // Without the command, or without root, the test can't run: that is not a config error.
+    if ($output === '' || stripos($output, 'not found') !== false || stripos($output, 'permission denied') !== false) {
+        return ['checked' => false, 'output' => $output];
+    }
+    return ['checked' => true, 'ok' => strpos($output, $okword) !== false, 'output' => $output];
 }
 
 /**
@@ -3244,7 +3248,10 @@ function compose_alert_body(
     // Load.
     $load  = $diag['load'] ?? [];
     $licon = ($load['status'] ?? 'ok') !== 'ok' ? '[WARN]' : '[OK]  ';
-    $b    .= "  {$licon} " . str_pad('Load', 14) . " {$load['avg1']} / {$load['avg5']} / {$load['avg15']} "
+    $loads = implode(' / ', array_map(function ($v) {
+        return round((float) $v, 2);
+    }, [$load['avg1'] ?? 0, $load['avg5'] ?? 0, $load['avg15'] ?? 0]));
+    $b    .= "  {$licon} " . str_pad('Load', 14) . " {$loads} "
         . "(1/5/15 min) — {$load['cores']} cores\n";
 
     // CPU.
