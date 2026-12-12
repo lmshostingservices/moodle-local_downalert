@@ -1,5 +1,4 @@
 <?php
-// require_login() — deliberately omitted: this is a public health-check endpoint.
 // This file is part of Moodle - http://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
@@ -16,66 +15,54 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Lightweight health endpoint for Site Down Alert.
- * Called by the standalone server monitor and UptimeRobot.
- * Uses minimal Moodle bootstrap so it responds even under heavy load.
+ * Health endpoint for Site Down Alert.
  *
- * Usage: https://yourmoodle.com/local/downalert/ping.php?token=YOUR_TOKEN
- * Returns JSON: {"status":"ok|degraded|critical", "checks":{...}}
+ * The server monitor and outside uptime services call this page. It answers with a
+ * small JSON health summary. It needs the site's health token, so nobody else can
+ * read it: https://example.com/local/downalert/ping.php?token=YOUR_TOKEN
+ *
  * @package    local_downalert
- * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @copyright  2026 LMS Labs
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
+// No login here: the secret health token protects this endpoint.
+// pipeline-no-login: machine endpoint for uptime monitors, protected by the secret health token.
 
 define('NO_MOODLE_COOKIES', true);
 
-$start = microtime(true);
-
 require_once(__DIR__ . '/../../config.php');
 
-// Token check (optional but recommended).
-$token = get_config('local_downalert', 'health_token');
-if (!empty($token)) {
-    $supplied = optional_param('token', '', PARAM_ALPHANUMEXT);
-    if ($supplied !== $token) {
-        http_response_code(401);
-        header('Content-Type: application/json');
-        echo json_encode(['error' => 'Unauthorised — supply ?token=YOUR_TOKEN']);
-        exit;
-    }
-}
+$start = microtime(true);
 
-require_once(__DIR__ . '/classes/diagnostics.php');
-
-$checks  = \local_downalert\diagnostics::run_all();
-$overall = 'ok';
-foreach ($checks as $c) {
-    if (($c['status'] ?? 'ok') === 'critical') { $overall = 'critical'; break; }
-    if (($c['status'] ?? 'ok') === 'warning')  { $overall = 'degraded'; }
-}
-
-$response_ms = round((microtime(true) - $start) * 1000);
-
-header('Content-Type: application/json');
+header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-cache, no-store');
-header('X-Downalert-Version: 1.0.3');
+
+$token = optional_param('token', '', PARAM_ALPHANUMEXT);
+if (!\local_downalert\local\status_store::token_matches($token)) {
+    http_response_code(401);
+    echo json_encode(['error' => get_string('error_badtoken', 'local_downalert')]);
+    die();
+}
+
+$checks = \local_downalert\diagnostics::run_all();
+$overall = \local_downalert\diagnostics::overall($checks);
 
 http_response_code($overall === 'critical' ? 503 : 200);
 
 echo json_encode([
-    'status'      => $overall,
-    'response_ms' => $response_ms,
-    'timestamp'   => time(),
-    'site'        => [
-        'url'     => $CFG->wwwroot,
-        'name'    => isset($SITE->fullname) ? $SITE->fullname : '',
-        'version' => isset($CFG->version)   ? $CFG->version   : '',
+    'status' => $overall,
+    'response_ms' => (int) round((microtime(true) - $start) * 1000),
+    'timestamp' => time(),
+    'site' => [
+        'url' => $CFG->wwwroot,
+        'name' => format_string($SITE->fullname, true, ['context' => context_system::instance(), 'escape' => false]),
+        'version' => $CFG->version,
     ],
-    'checks'      => $checks,
-    'php'         => [
-        'version'      => PHP_VERSION,
+    'checks' => $checks,
+    'php' => [
+        'version' => PHP_VERSION,
         'memory_limit' => ini_get('memory_limit'),
-        'max_exec'     => ini_get('max_execution_time'),
+        'max_exec' => ini_get('max_execution_time'),
     ],
 ], JSON_PRETTY_PRINT);
-exit;

@@ -14,171 +14,178 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
-/**
- * local_downalert file.
- *
- * @package    local_downalert
- * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
- */
-
 namespace local_downalert\task;
 
-defined('MOODLE_INTERNAL') || die();
+use local_downalert\diagnostics;
 
+/**
+ * Early-warning task: runs the health checks every five minutes and emails the alert
+ * address when something is at warning or critical level.
+ *
+ * @package    local_downalert
+ * @copyright  2026 LMS Labs
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 class check_health extends \core\task\scheduled_task {
+    /**
+     * Task name shown in Scheduled tasks.
+     *
+     * @return string
+     */
     public function get_name(): string {
         return get_string('task_check_health', 'local_downalert');
     }
 
+    /**
+     * Runs the checks and sends one email listing new problems.
+     */
     public function execute(): void {
         global $CFG, $SITE;
 
-        $email    = get_config('local_downalert', 'alert_email');
-        if (empty($email)) {
-            mtrace('[local_downalert] No alert email configured — skipping. Set one at Site Admin → Plugins → Local plugins → Site Down Alert.');
+        $email = (string) get_config('local_downalert', 'alert_email');
+        if ($email === '') {
+            mtrace(get_string('task_noemail', 'local_downalert'));
             return;
         }
-        $from_addr = get_config('local_downalert', 'alert_from') ?: 'noreply@' . parse_url($CFG->wwwroot, PHP_URL_HOST);
-        $cooldown = (int)(get_config('local_downalert', 'cooldown_minutes') ?: 30) * 60;
-        $sitename = !empty($SITE->fullname) ? $SITE->fullname : $CFG->wwwroot;
-        $siteurl  = $CFG->wwwroot;
-
-        $checks = \local_downalert\diagnostics::run_all();
+        $cooldown = (int) (get_config('local_downalert', 'cooldown_minutes') ?: 30) * 60;
+        $checks = diagnostics::run_all();
 
         $alerts = [];
-        foreach ($checks as $checkname => $result) {
-            if (in_array($result['status'] ?? 'ok', ['warning', 'critical'])) {
-                if ($this->should_send_alert($checkname, $cooldown)) {
-                    $alerts[$checkname] = $result;
-                    $this->record_alert($checkname, $result);
-                }
+        foreach ($checks as $name => $result) {
+            if (in_array($result['status'] ?? 'ok', ['warning', 'critical']) && $this->should_send_alert($name, $cooldown)) {
+                $alerts[$name] = $result;
             }
         }
-
-        if (empty($alerts)) {
+        if (!$alerts) {
             return;
         }
 
-        $subject = '⚠️ ' . $sitename . ' — Health Warning';
-        $body    = $this->build_email($sitename, $siteurl, $alerts, $checks);
+        $sitename = format_string($SITE->fullname, true, ['context' => \context_system::instance(), 'escape' => false]);
+        $subject = get_string('email_subject', 'local_downalert', $sitename);
+        $body = self::build_email($sitename, $CFG->wwwroot, $alerts, $checks);
 
-        $this->send_email($email, $from_addr, $subject, $body);
-        mtrace('[local_downalert] Sent health warning to ' . $email . ' (' . count($alerts) . ' issues)');
-    }
-
-    private function should_send_alert(string $checkname, int $cooldown): bool {
-        global $DB;
-        $since = time() - $cooldown;
-        try {
-            return !$DB->record_exists_select(
-                'local_downalert_alerts',
-                'checkname = ? AND emailsent = 1 AND timecreated > ?',
-                [$checkname, $since]
-            );
-        } catch (\Exception $e) {
-            return true;
+        if ($this->send_email($email, $subject, $body)) {
+            foreach ($alerts as $name => $result) {
+                $this->record_alert($name, $result);
+            }
+            mtrace(get_string('task_sent', 'local_downalert', ['email' => $email, 'count' => count($alerts)]));
+        } else {
+            mtrace(get_string('task_sendfailed', 'local_downalert', $email));
         }
     }
 
-    private function record_alert(string $checkname, array $result): void {
+    /**
+     * Is the check outside its cooldown window?
+     *
+     * @param string $checkname Check name.
+     * @param int $cooldown Cooldown in seconds.
+     * @return bool
+     */
+    protected function should_send_alert(string $checkname, int $cooldown): bool {
         global $DB;
-        try {
-            $DB->insert_record('local_downalert_alerts', (object)[
-                'checkname'   => $checkname,
-                'status'      => $result['status'],
-                'message'     => $result['message'] ?? '',
-                'emailsent'   => 1,
-                'timecreated' => time(),
-            ]);
-        } catch (\Exception $e) {}
+        return !$DB->record_exists_select(
+            'local_downalert_alerts',
+            'checkname = ? AND emailsent = 1 AND timecreated > ?',
+            [$checkname, time() - $cooldown]
+        );
     }
 
-    private function build_email(string $sitename, string $siteurl, array $alerts, array $all): string {
-        $ts   = date('D, d M Y H:i:s T');
-        $line = str_repeat('═', 60);
-        $thin = str_repeat('─', 60);
+    /**
+     * Records that an alert was emailed.
+     *
+     * @param string $checkname Check name.
+     * @param array $result Check result.
+     */
+    protected function record_alert(string $checkname, array $result): void {
+        global $DB;
+        $DB->insert_record('local_downalert_alerts', (object) [
+            'checkname' => $checkname,
+            'status' => $result['status'],
+            'message' => $result['message'] ?? '',
+            'emailsent' => 1,
+            'timecreated' => time(),
+        ]);
+    }
 
-        $body  = "⚠️  SITE HEALTH WARNING — {$sitename}\n{$line}\n\n";
-        $body .= "Site:    {$siteurl}\n";
-        $body .= "Time:    {$ts}\n\n";
-
-        $body .= "ISSUES DETECTED:\n{$line}\n";
-        foreach ($alerts as $checkname => $result) {
-            $icon   = $result['status'] === 'critical' ? '🔴' : '⚠️';
-            $body .= "{$icon} " . strtoupper($checkname) . ": " . ($result['message'] ?? '') . "\n";
-            $actions = $this->get_actions($checkname, $result);
-            if ($actions) {
-                foreach ($actions as $action) {
-                    $body .= "   → {$action}\n";
-                }
+    /**
+     * Builds the plain-text email.
+     *
+     * @param string $sitename Site name.
+     * @param string $siteurl Site URL.
+     * @param array $alerts Checks that need attention.
+     * @param array $all All check results.
+     * @return string
+     */
+    public static function build_email(string $sitename, string $siteurl, array $alerts, array $all): string {
+        global $CFG;
+        $line = str_repeat('=', 60);
+        $body = get_string('email_intro', 'local_downalert', ['site' => $sitename, 'url' => $siteurl,
+            'time' => userdate(time(), get_string('strftimedatetime', 'langconfig'))]) . "\n\n";
+        $body .= get_string('email_issues', 'local_downalert') . "\n{$line}\n";
+        foreach ($alerts as $name => $result) {
+            $body .= '[' . strtoupper($result['status']) . '] ' . $name . ': ' . ($result['message'] ?? '') . "\n";
+            foreach (self::get_actions($name, $result['status'], $CFG->dataroot, $CFG->dirroot) as $action) {
+                $body .= "   - {$action}\n";
             }
             $body .= "\n";
         }
-
-        $body .= "ALL CHECKS:\n{$thin}\n";
-        foreach ($all as $checkname => $result) {
-            $st = isset($result['status']) ? $result['status'] : 'ok';
-            switch ($st) {
-                case 'ok':       $icon = '✓'; break;
-                case 'warning':  $icon = '⚠'; break;
-                case 'critical': $icon = '✗'; break;
-                default:         $icon = '?'; break;
-            }
-            $body .= "  {$icon} " . str_pad(ucfirst($checkname), 12) . ": " . (isset($result['message']) ? $result['message'] : '') . "\n";
+        $body .= get_string('email_allchecks', 'local_downalert') . "\n{$line}\n";
+        foreach ($all as $name => $result) {
+            $body .= '  [' . strtoupper($result['status'] ?? 'ok') . '] ' . $name . ': ' . ($result['message'] ?? '') . "\n";
         }
-
-        $body .= "\n{$thin}\n";
-        $body .= "Sent by Site Down Alert — Moodle plugin local_downalert v1.0.3\n";
-        $body .= "Install the server monitor for downtime diagnosis: local_downalert/server-monitor/monitor.php\n";
-
+        $body .= "\n" . get_string('email_footer', 'local_downalert') . "\n";
         return $body;
     }
 
-    // switch instead of match — match requires PHP 8.0; this runs on PHP 7.4+.
-    private function get_actions($checkname, array $result): array {
-        $status  = isset($result['status']) ? $result['status'] : 'ok';
-        $dataroot = isset($GLOBALS['CFG']->dataroot) ? $GLOBALS['CFG']->dataroot : '/var/moodledata';
-        $dirroot  = isset($GLOBALS['CFG']->dirroot)  ? $GLOBALS['CFG']->dirroot  : '/var/www/moodle';
+    /**
+     * Suggested server commands for a failing check.
+     *
+     * @param string $checkname Check name.
+     * @param string $status Check status.
+     * @param string $dataroot Moodle data folder.
+     * @param string $dirroot Moodle code folder.
+     * @return string[]
+     */
+    public static function get_actions(string $checkname, string $status, string $dataroot, string $dirroot): array {
         switch ($checkname) {
             case 'database':
                 return $status === 'critical'
-                    ? ['Check MySQL is running: sudo systemctl status mysql', 'Restart MySQL: sudo systemctl restart mysql', 'Check Moodle config.php DB credentials']
-                    : ['DB is slow — consider adding/tuning DB indexes', 'Enable query caching if not already active'];
+                    ? ['sudo systemctl status mysql postgresql', get_string('action_db_credentials', 'local_downalert')]
+                    : [get_string('action_db_slow', 'local_downalert')];
             case 'disk':
                 return [
-                    'Check disk: df -h',
-                    'Clear Moodle temp: sudo rm -rf ' . $dataroot . '/temp/*',
-                    'Clear Moodle cache: sudo php ' . $dirroot . '/admin/cli/purge_caches.php',
+                    'df -h',
+                    'sudo -u www-data php ' . $dirroot . '/admin/cli/purge_caches.php',
+                    'du -sh ' . $dataroot . '/* | sort -rh | head',
                 ];
             case 'memory':
-                return [
-                    'Check what is using memory: sudo ps aux --sort=-%mem | head -20',
-                    'Restart PHP-FPM if workers are leaking: sudo systemctl restart php-fpm',
-                    'Consider adding a swap file if server has no swap',
-                ];
+                return ['ps aux --sort=-%mem | head -20', 'free -h'];
             case 'cron':
-                return [
-                    'Run cron manually: sudo php ' . $dirroot . '/admin/cli/cron.php',
-                    'Check for stuck tasks in Site Admin → Server → Scheduled tasks',
-                    'Check cron is configured: crontab -l | grep cron.php',
-                ];
+                return ['sudo -u www-data php ' . $dirroot . '/admin/cli/cron.php',
+                    get_string('action_cron_tasks', 'local_downalert')];
             case 'opcache':
-                return [
-                    'Enable OPcache in php.ini: opcache.enable=1',
-                    'Set memory: opcache.memory_consumption=256',
-                    'Restart PHP-FPM after change: sudo systemctl restart php-fpm',
-                ];
+                return [get_string('action_opcache', 'local_downalert')];
             default:
                 return [];
         }
     }
 
-    private function send_email(string $to, string $from, string $subject, string $body): void {
-        $headers = "From: Site Down Alert <{$from}>\r\n"
-                 . "Reply-To: {$from}\r\n"
-                 . "Content-Type: text/plain; charset=UTF-8\r\n"
-                 . "X-Mailer: local_downalert/1.0.3\r\n";
-        @mail($to, $subject, $body, $headers);
+    /**
+     * Sends the email through Moodle's mail settings.
+     *
+     * @param string $to Recipient address.
+     * @param string $subject Subject.
+     * @param string $body Plain-text body.
+     * @return bool
+     */
+    protected function send_email(string $to, string $subject, string $body): bool {
+        $recipient = \core_user::get_noreply_user();
+        $recipient->id = -99;
+        $recipient->email = $to;
+        $recipient->firstname = get_string('pluginname', 'local_downalert');
+        $recipient->lastname = '';
+        $recipient->mailformat = 0;
+        $recipient->emailstop = 0;
+        return (bool) email_to_user($recipient, \core_user::get_noreply_user(), $subject, $body);
     }
 }

@@ -1,0 +1,162 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_downalert/report
+
+    Health report built from the server monitor's latest results.
+
+    Example context (json):
+    {
+        "hasdata": true,
+        "settingsurl": "https://example.com/admin/settings.php?section=local_downalert",
+        "refreshurl": "https://example.com/local/downalert/report.php",
+        "generated": "12/12/26, 15:00",
+        "age": "2 mins",
+        "stale": false,
+        "cards": [{"label": "Sites", "num": 2, "colour": "primary"}],
+        "hasserver": true,
+        "serverparts": [{"text": "web1"}, {"text": "nginx"}],
+        "serverload": "0.4 / 0.5 / 0.6",
+        "serverdisk": {"pct": 40, "colour": "success"},
+        "servermem": {"pct": 60, "colour": "success"},
+        "hasproblems": true,
+        "problems": [{
+            "badge": {"label": "Warning", "colour": "warning"},
+            "isdown": false, "name": "Moodle", "url": "https://example.com",
+            "errordetail": "", "hascause": false, "causeactions": [], "chips": [],
+            "haswarnings": true,
+            "warnings": [{"message": "SSL expires in 9 days", "hasfix": true, "fixtitle": "Renew the SSL certificate",
+                "commands": [{"text": "sudo certbot renew", "isnote": false}]}]
+        }],
+        "sites": [{
+            "badge": {"label": "OK", "colour": "success"}, "name": "Moodle", "url": "https://example.com",
+            "showurl": false, "http": 200, "httpok": true, "responsems": 120,
+            "disk": {"pct": 40, "colour": "success"}, "memory": null, "dbms": 3,
+            "hasssl": true, "ssldays": 60, "sslexpired": false, "sslcolour": "success",
+            "lastcheck": "2026-12-12 15:00:00", "errordetail": ""
+        }]
+    }
+}}
+<div class="local-downalert-report">
+{{^hasdata}}
+    <div class="alert alert-info">
+        <h3 class="h5">{{#str}} report_nodata, local_downalert {{/str}}</h3>
+        <p>{{#str}} report_nodata_desc, local_downalert {{/str}}</p>
+        <a class="btn btn-primary btn-sm" href="{{settingsurl}}">{{#str}} report_setup, local_downalert {{/str}}</a>
+    </div>
+{{/hasdata}}
+{{#hasdata}}
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+        <div class="text-muted small">
+            {{#str}} report_lastchecked, local_downalert, {{generated}} {{/str}}
+            {{#age}}({{#str}} report_ago, local_downalert, {{age}} {{/str}}){{/age}}
+            {{#stale}}<span class="badge bg-warning text-dark ms-2">{{#str}} report_stale, local_downalert {{/str}}</span>{{/stale}}
+        </div>
+        <a class="btn btn-sm btn-outline-secondary" href="{{refreshurl}}">{{#str}} refresh {{/str}}</a>
+    </div>
+
+    <div class="d-flex flex-wrap mb-3">
+        {{#cards}}
+        <div class="local-downalert-card card text-center text-white bg-{{colour}} me-2 mb-2">
+            <div class="card-body py-2 px-3">
+                <div class="local-downalert-num">{{num}}</div>
+                <div class="small text-uppercase">{{label}}</div>
+            </div>
+        </div>
+        {{/cards}}
+    </div>
+
+    {{#hasserver}}
+    <div class="border rounded bg-light p-2 mb-3 small">
+        <strong>{{#str}} report_thisserver, local_downalert {{/str}}</strong>
+        {{#serverparts}}<span class="me-3">{{text}}</span>{{/serverparts}}
+        {{#serverload}}<span class="me-3">{{#str}} report_load, local_downalert, {{serverload}} {{/str}}</span>{{/serverload}}
+        {{#serverdisk}}<span class="me-3">{{#str}} col_disk, local_downalert {{/str}} {{> local_downalert/meter }}</span>{{/serverdisk}}
+        {{#servermem}}<span>{{#str}} col_memory, local_downalert {{/str}} {{> local_downalert/meter }}</span>{{/servermem}}
+    </div>
+    {{/hasserver}}
+
+    {{#hasproblems}}
+    <h3 class="h5 border-bottom pb-1">{{#str}} report_attention, local_downalert {{/str}}</h3>
+    {{#problems}}
+    <div class="alert {{#isdown}}alert-danger{{/isdown}}{{^isdown}}alert-warning{{/isdown}}">
+        <div class="fw-bold"><span class="badge bg-{{badge.colour}}">{{badge.label}}</span> {{name}}</div>
+        <div class="small text-muted mb-2">{{url}}</div>
+        {{#errordetail}}<p class="mb-2">{{errordetail}}</p>{{/errordetail}}
+        {{#hascause}}
+            <p class="mb-1"><strong>{{#str}} report_cause, local_downalert {{/str}}</strong> {{causetitle}}</p>
+            {{#causesummary}}<p class="small mb-2">{{causesummary}}</p>{{/causesummary}}
+        {{/hascause}}
+        {{#causeactions.0}}<div class="small fw-bold">{{#str}} report_runonserver, local_downalert {{/str}}</div>{{/causeactions.0}}
+        {{#causeactions}}{{> local_downalert/command }}{{/causeactions}}
+        {{#chips.0}}
+        <div class="mt-2">{{#chips}}<span class="badge bg-{{colour}} me-1">{{text}}</span>{{/chips}}</div>
+        {{/chips.0}}
+        {{#haswarnings}}
+        <ul class="mb-0 mt-2 ps-3">
+            {{#warnings}}
+            <li class="mb-2">
+                {{message}}
+                {{#hasfix}}
+                <div class="small fw-bold mt-1">{{#str}} report_fix, local_downalert, {{fixtitle}} {{/str}}</div>
+                {{#commands}}{{> local_downalert/command }}{{/commands}}
+                {{/hasfix}}
+            </li>
+            {{/warnings}}
+        </ul>
+        {{/haswarnings}}
+    </div>
+    {{/problems}}
+    {{/hasproblems}}
+
+    <h3 class="h5 border-bottom pb-1 mt-4">{{#str}} report_allsites, local_downalert {{/str}}</h3>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover generaltable">
+            <thead>
+                <tr>
+                    <th scope="col">{{#str}} status {{/str}}</th>
+                    <th scope="col">{{#str}} col_site, local_downalert {{/str}}</th>
+                    <th scope="col">{{#str}} col_http, local_downalert {{/str}}</th>
+                    <th scope="col">{{#str}} col_response, local_downalert {{/str}}</th>
+                    <th scope="col">{{#str}} col_disk, local_downalert {{/str}}</th>
+                    <th scope="col">{{#str}} col_memory, local_downalert {{/str}}</th>
+                    <th scope="col">{{#str}} col_ssl, local_downalert {{/str}}</th>
+                    <th scope="col">{{#str}} col_db, local_downalert {{/str}}</th>
+                    <th scope="col">{{#str}} col_checked, local_downalert {{/str}}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#sites}}
+                <tr>
+                    <td><span class="badge bg-{{badge.colour}}">{{badge.label}}</span></td>
+                    <td><a href="{{url}}" target="_blank" rel="noopener">{{name}}</a>{{#showurl}}<br><span class="small text-muted">{{url}}</span>{{/showurl}}
+                        {{#errordetail}}<div class="small text-danger">{{errordetail}}</div>{{/errordetail}}</td>
+                    <td class="{{#httpok}}text-success{{/httpok}}{{^httpok}}text-danger{{/httpok}} fw-bold">{{http}}</td>
+                    <td>{{#responsems}}{{#str}} ms, local_downalert, {{responsems}} {{/str}}{{/responsems}}</td>
+                    <td>{{#disk}}{{> local_downalert/meter }}{{/disk}}</td>
+                    <td>{{#memory}}{{> local_downalert/meter }}{{/memory}}</td>
+                    <td>{{#hasssl}}<span class="text-{{sslcolour}} fw-bold">{{#sslexpired}}{{#str}} report_sslexpired, local_downalert {{/str}}{{/sslexpired}}{{^sslexpired}}{{ssldays}}{{/sslexpired}}</span>{{/hasssl}}</td>
+                    <td>{{#dbms}}{{#str}} ms, local_downalert, {{dbms}} {{/str}}{{/dbms}}</td>
+                    <td class="small text-muted text-nowrap">{{lastcheck}}</td>
+                </tr>
+                {{/sites}}
+            </tbody>
+        </table>
+    </div>
+    <p class="small text-muted">{{#str}} report_footer, local_downalert {{/str}}</p>
+{{/hasdata}}
+</div>
