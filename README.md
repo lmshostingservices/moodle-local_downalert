@@ -55,7 +55,7 @@ The plugin stores no personal data. It keeps health check results and the alert 
 ## Support
 
 - Issues: https://github.com/lmshostingservices/moodle-local_downalert/issues
-- Documentation: https://lms-labs.com/plugins
+- Documentation: https://lms-labs.com/docs/site-down-alert
 - Website: https://lms-labs.com
 
 ## Licence
