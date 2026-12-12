@@ -15,163 +15,129 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * local_downalert file.
+ * English strings for Site Down Alert.
  *
  * @package    local_downalert
- * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @copyright  2026 LMS Labs
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-defined('MOODLE_INTERNAL') || die();
-
-$string['pluginname']      = 'Site Down Alert';
-$string['pluginname_desc'] = 'Monitors site health and emails diagnostics when the site goes down or becomes degraded.';
-
-// ── Section headings ──────────────────────────────────────────────────────────
-
-$string['settings_setup_heading'] = 'Server Monitor Setup';
-
-$string['settings_setup_desc'] = '
-<div style="background:#f3f4f6;border:1px solid #d1d5db;border-radius:6px;padding:18px 22px;margin-bottom:8px;">
-
-<p style="font-family:sans-serif;margin:0 0 14px;font-size:0.95em;line-height:1.6;">
-The <strong>server monitor</strong> runs on your server every 3 minutes and emails you
-the exact cause and fix when a Moodle site goes down — disk full, PHP crashed, SSL expired, and more.
-It works on <strong>any Linux server</strong> (Vultr, AWS, DigitalOcean, Hetzner, OVH, Google Cloud, Azure)
-and requires no technical configuration. Log paths, web server type, and PHP version are all auto-detected.
-</p>
-
-<div style="background:#dbeafe;border:1px solid #93c5fd;border-radius:4px;padding:10px 14px;margin:0 0 16px;font-family:sans-serif;font-size:0.9em;line-height:1.6;">
-<strong>How it works:</strong>
-This plugin (installed on each Moodle) automatically registers with the AI Grader platform every night.
-The server monitor then asks the platform which sites are on <em>this</em> server and checks them.
-If your Moodles are on multiple servers, repeat the setup below on each server — same API key.
-</div>
-
-<div style="background:#f0fdf4;border:1px solid #86efac;border-radius:4px;padding:10px 14px;margin:0 0 20px;font-family:sans-serif;font-size:0.9em;line-height:1.6;">
-<strong>v1.1.0+: No config file needed!</strong>
-Fill in your <strong>API Key</strong> and <strong>Alert email</strong> in the settings below, then save.
-The crontab command now reads those settings directly from this page — no config.php file required.
-This means the config is never lost when you upgrade the plugin.
-</div>
-
-<p style="font-family:sans-serif;margin:0 0 8px;font-size:0.95em;"><strong>Step 1 — Fill in your API Key and alert email above, then click Save</strong></p>
-<p style="font-family:sans-serif;margin:0 0 16px;font-size:0.88em;color:#4b5563;">
-Get your API Key from <strong>lms-labs.com → Settings → API Key</strong>.
-The Health endpoint token below is auto-generated — copy it, you\'ll need it in the crontab command.
-</p>
-
-<p style="font-family:sans-serif;margin:0 0 8px;font-size:0.95em;"><strong>Step 2 — SSH into your server and test</strong></p>
-<p style="font-family:sans-serif;margin:0 0 6px;font-size:0.88em;color:#4b5563;">
-Replace the URL and token with your actual values (token is on this page under "Health Endpoint").
-</p>
-<pre style="background:#1e1e1e;color:#d4d4d4;padding:10px 14px;border-radius:4px;overflow-x:auto;margin:0 0 6px;font-size:0.85em;">php /var/www/moodle/local/downalert/server-monitor/monitor.php \
-  --moodle-url=https://moodle.yoursite.com \
-  --token=YOUR_HEALTH_TOKEN</pre>
-<p style="font-family:sans-serif;margin:0 0 6px;font-size:0.88em;color:#4b5563;">
-You should see <code style="background:#e5e7eb;padding:1px 5px;border-radius:3px;">Remote config loaded</code> then
-<code style="background:#e5e7eb;padding:1px 5px;border-radius:3px;">Server stack detected: nginx | php8.2-fpm | mysqld</code>
-followed by each site being checked.
-If you see "0 local site(s)", register immediately:
-</p>
-<pre style="background:#1e1e1e;color:#d4d4d4;padding:10px 14px;border-radius:4px;overflow-x:auto;margin:0 0 16px;font-size:0.85em;">php /var/www/moodle/admin/cli/scheduled_task.php \
-  --execute="\local_downalert\task\register_with_platform"</pre>
-
-<p style="font-family:sans-serif;margin:0 0 8px;font-size:0.95em;"><strong>Step 3 — Add it to crontab as www-data (runs every 3 minutes automatically)</strong></p>
-<p style="font-family:sans-serif;margin:0 0 6px;font-size:0.88em;color:#4b5563;">
-Open the <strong>www-data</strong> crontab — this is important so the status.json file is written with the correct owner and Moodle can read it.
-If asked which editor to use, press <strong>1</strong> then Enter for nano.
-</p>
-<pre style="background:#1e1e1e;color:#d4d4d4;padding:10px 14px;border-radius:4px;overflow-x:auto;margin:0 0 6px;font-size:0.85em;">sudo crontab -u www-data -e</pre>
-<p style="font-family:sans-serif;margin:0 0 6px;font-size:0.88em;color:#4b5563;">
-Add this line (replace path, URL, and token with your actual values):
-</p>
-<pre style="background:#1e1e1e;color:#d4d4d4;padding:10px 14px;border-radius:4px;overflow-x:auto;margin:0 0 6px;font-size:0.85em;">*/3 * * * * php /var/www/moodle/local/downalert/server-monitor/monitor.php --moodle-url=https://moodle.yoursite.com --token=YOUR_HEALTH_TOKEN >> /var/log/sitedown.log 2>&amp;1</pre>
-<p style="font-family:sans-serif;margin:0 0 16px;font-size:0.85em;color:#6b7280;">
-Save with Ctrl+X → Y → Enter. Confirm: <code style="background:#e5e7eb;padding:1px 5px;border-radius:3px;">sudo crontab -u www-data -l</code>
-</p>
-<div style="background:#fef2f2;border:1px solid #fca5a5;border-radius:4px;padding:10px 14px;margin:0 0 16px;font-family:sans-serif;font-size:0.88em;line-height:1.6;">
-<strong>&#9888; Why www-data?</strong> If you use plain <code>crontab -e</code> as root, the monitor runs as root
-and creates <code>status.json</code> owned by root. Moodle (which runs as www-data) then cannot
-read or update that file, and the Health Report shows no data. Using
-<code>sudo crontab -u www-data -e</code> ensures the file is always written with the correct owner.
-</div>
-
-<p style="font-family:sans-serif;margin:0 0 8px;font-size:0.95em;"><strong>Step 4 — Wait 5 minutes, then verify</strong></p>
-<pre style="background:#1e1e1e;color:#d4d4d4;padding:10px 14px;border-radius:4px;overflow-x:auto;margin:0 0 16px;font-size:0.85em;">tail -20 /var/log/sitedown.log</pre>
-<p style="font-family:sans-serif;margin:0 0 16px;font-size:0.88em;color:#4b5563;">
-You should see timestamped lines showing each site being checked. That\'s it — you\'re done.
-When you upgrade the plugin in future, just leave the crontab as-is. Settings survive upgrades automatically.
-</p>
-
-<div style="background:#fef9c3;border:1px solid #fde68a;border-radius:4px;padding:10px 14px;margin:0 0 6px;font-family:sans-serif;font-size:0.88em;line-height:1.6;">
-<strong>Already have a config.php from an earlier version?</strong>
-The old local config.php still works as a fallback — just run monitor.php without arguments.
-But we recommend switching to the --moodle-url / --token approach so your settings survive upgrades.
-</div>
-
-<div style="background:#f0fdf4;border:1px solid #86efac;border-radius:4px;padding:10px 14px;margin:8px 0 16px;font-family:sans-serif;font-size:0.88em;line-height:1.6;">
-<strong>Multiple servers?</strong> SSH into each server separately and repeat Steps 2-3.
-Use the same API key and token on every server.
-Each server automatically detects which Moodles are on its own disk and only checks those — no duplicate alerts.
-</div>
-
-<p style="font-family:sans-serif;margin:0 0 8px;font-size:0.95em;"><strong>Troubleshooting — Plugin Install "Write access check" error</strong></p>
-<p style="font-family:sans-serif;margin:0 0 6px;font-size:0.88em;color:#4b5563;">
-If Moodle\'s plugin installer shows <em>"Write access check [/var/www/moodle/…/local/downalert]"</em> and aborts,
-the directory already exists and is owned by root (from a previous manual install or a cron run that created files as root).
-Moodle\'s web installer runs as www-data and cannot remove a root-owned directory.
-</p>
-<p style="font-family:sans-serif;margin:0 0 6px;font-size:0.88em;color:#4b5563;">Fix: SSH in and transfer ownership to www-data, then retry the install from Moodle:</p>
-<pre style="background:#1e1e1e;color:#d4d4d4;padding:10px 14px;border-radius:4px;overflow-x:auto;margin:0 0 6px;font-size:0.85em;">sudo chown -R www-data:www-data /var/www/moodle/local/downalert</pre>
-<p style="font-family:sans-serif;margin:0 0 16px;font-size:0.85em;color:#6b7280;">
-Adjust the path to match your Moodle root (e.g. <code>/var/www/html/moodle/</code> or the path shown in the Moodle error message).
-After running this command, go back to <strong>Site Admin → Plugins → Install plugins</strong> and upload the ZIP again — it will succeed.
-</p>
-
-</div>';
-
-$string['settings_alert_heading']       = 'Alert Settings';
-
-$string['settings_api_key']      = 'AI Grader API Key (optional override)';
-$string['settings_api_key_desc'] = 'Leave blank — the API Key is automatically read from the AI Config plugin (local_aiconfig) which you already set up. Only enter a value here if you want to override the central key for this plugin specifically.';
-$string['settings_health_heading']      = 'Health Endpoint';
-$string['settings_health_heading_desc'] = 'A secret token is auto-generated when this plugin is installed. It secures the health check endpoint (/local/downalert/ping.php) and is automatically sent to the AI Grader platform so the server monitor can authenticate. You do not need to change this.';
-$string['settings_thresholds_heading']  = 'On-Server Warning Thresholds';
-
-// ── Individual settings ───────────────────────────────────────────────────────
-
-$string['settings_email']         = 'Alert email address';
-$string['settings_email_desc']    = 'Email address to receive downtime alerts. Leave blank to disable email alerts.';
-$string['settings_from']          = 'Alert from address';
-$string['settings_from_desc']     = 'The From: address used in alert emails sent by the server monitor.';
-$string['settings_cooldown']      = 'Alert cooldown (minutes)';
-$string['settings_cooldown_desc'] = 'Minimum number of minutes between repeat alerts for the same site/issue. Prevents inbox flooding during extended outages.';
-
-$string['settings_token']         = 'Health endpoint token';
-$string['settings_token_desc']    = 'Auto-generated on install. Used by the server monitor to authenticate its health checks against this Moodle. Only change this if you need to rotate the token — the new value is sent to the platform automatically at 3:30am, or you can trigger it immediately via the scheduled task CLI.';
-
-$string['settings_disk_warn']         = 'Disk warning threshold (%)';
-$string['settings_disk_warn_desc']    = 'Include a disk space warning in alert emails when disk usage exceeds this percentage.';
-$string['settings_mem_warn']          = 'Memory warning threshold (%)';
-$string['settings_mem_warn_desc']     = 'Include a memory warning in alert emails when server memory usage exceeds this percentage.';
-$string['settings_db_warn_ms']        = 'Database warning threshold (ms)';
-$string['settings_db_warn_ms_desc']   = 'Include a database warning in alert emails when query response time exceeds this value in milliseconds.';
-
-// ── Report page ──────────────────────────────────────────────────────────────
-
-$string['report_title'] = 'Site Down Alert — Health Report';
-$string['report_view']  = 'View Health Report';
-$string['report_desc']  = 'Live status of all monitored sites on this server, with suggested actions.';
-
-// ── Capabilities ──────────────────────────────────────────────────────────────
-
-$string['downalert:viewhealth']   = 'View site health data';
-$string['downalert:manage']       = 'Manage site down alert settings';
-
-// ── Scheduled task names ──────────────────────────────────────────────────────
-
-$string['task_check_health']      = 'Site health check (early warning)';
-$string['task_register_platform'] = 'Register site with AI Grader platform (auto-discovery)';
-
-$string['privacy:metadata'] = 'The local_downalert plugin does not store any personal data.';
+$string['action_cron_tasks'] = 'Check for failed or stuck tasks in Site administration > Server > Tasks > Scheduled tasks.';
+$string['action_db_credentials'] = 'Check that the database server is running and the credentials in config.php are right.';
+$string['action_db_slow'] = 'The database is slow: check server load and long-running queries.';
+$string['action_opcache'] = 'Turn on OPcache in php.ini (opcache.enable=1, opcache.memory_consumption=256), then restart PHP-FPM.';
+$string['card_down'] = 'Down';
+$string['card_online'] = 'Online';
+$string['card_total'] = 'Sites';
+$string['card_warning'] = 'Warning';
+$string['check_cron_never'] = 'No cron run recorded yet. Run Moodle cron at least once.';
+$string['check_cron_ok'] = 'Cron last ran {$a} minutes ago';
+$string['check_db_failed'] = 'Database connection failed: {$a}';
+$string['check_db_ok'] = 'Database responded in {$a} ms';
+$string['check_disk_ok'] = '{$a->pct}% used, {$a->free} GB free';
+$string['check_disk_unknown'] = 'Cannot read disk usage';
+$string['check_errors_count'] = '{$a} recent PHP error log lines';
+$string['check_errors_noaccess'] = 'PHP error log not readable by the web server (normal on most servers)';
+$string['check_memory_ok'] = '{$a}% memory used';
+$string['check_opcache_off'] = 'OPcache is off. Pages are much slower without it.';
+$string['check_opcache_ok'] = 'OPcache on, hit rate {$a}%';
+$string['check_opcache_warming'] = 'OPcache warming up, hit rate {$a}%';
+$string['check_php_ok'] = 'PHP {$a->version}, memory {$a->pct}% of {$a->limit}';
+$string['check_sessions_file'] = 'File sessions: {$a} session files';
+$string['check_sessions_type'] = 'Sessions stored in {$a}';
+$string['chip_running'] = '{$a}: running';
+$string['chip_stopped'] = '{$a}: stopped';
+$string['col_checked'] = 'Checked';
+$string['col_db'] = 'Database';
+$string['col_disk'] = 'Disk';
+$string['col_http'] = 'HTTP';
+$string['col_memory'] = 'Memory';
+$string['col_response'] = 'Response';
+$string['col_site'] = 'Site';
+$string['col_ssl'] = 'SSL days left';
+$string['email_allchecks'] = 'All checks';
+$string['email_footer'] = 'Sent by the Site Down Alert plugin (local_downalert). For alerts while the site is down, set up the server monitor: see the plugin settings.';
+$string['email_intro'] = 'Site health warning for {$a->site}
+Site: {$a->url}
+Time: {$a->time}';
+$string['email_issues'] = 'Needs attention';
+$string['email_subject'] = 'Health warning: {$a}';
+$string['error_badreport'] = 'The report was empty, too large or not valid JSON.';
+$string['error_badtoken'] = 'Missing or wrong token.';
+$string['fix_closewait'] = 'Find connections that are not being closed';
+$string['fix_disk'] = 'Free up disk space';
+$string['fix_diskhw'] = 'Check the disk: it may be failing';
+$string['fix_fpmpool'] = 'Give PHP-FPM more workers';
+$string['fix_inode'] = 'Free up inodes (too many small files)';
+$string['fix_iowait'] = 'Find what is slowing the disk';
+$string['fix_load'] = 'Find what is using the CPU';
+$string['fix_maintenance'] = 'Turn off maintenance mode';
+$string['fix_memory'] = 'Reduce memory use';
+$string['fix_ntp'] = 'Turn on clock sync';
+$string['fix_oom'] = 'The kernel stopped processes to free memory';
+$string['fix_phpfatal'] = 'Read the web server error log';
+$string['fix_redis'] = 'Give Redis more memory';
+$string['fix_ssl'] = 'Renew the SSL certificate';
+$string['fix_steal'] = 'The host is taking CPU from this server';
+$string['fix_timewait'] = 'Reuse closed connections faster';
+$string['fix_ttfb'] = 'Find out why pages are slow';
+$string['fix_zombie'] = 'Clear zombie processes';
+$string['ms'] = '{$a} ms';
+$string['pluginname'] = 'Site Down Alert';
+$string['pluginname_desc'] = 'Checks site health and emails the cause and the fix when the site is degraded or down.';
+$string['privacy:metadata'] = 'Site Down Alert stores no personal data. It keeps server health results and the alert email address that an administrator enters in the settings.';
+$string['report_ago'] = '{$a} ago';
+$string['report_allsites'] = 'All sites checked by this server';
+$string['report_attention'] = 'Needs attention';
+$string['report_cause'] = 'Likely cause:';
+$string['report_desc'] = 'Latest results from the server monitor, with suggested fixes.';
+$string['report_fix'] = 'Fix: {$a}';
+$string['report_footer'] = 'The server monitor sends these results after every run (every 3 minutes when set up as in the plugin settings). Only sites checked by the monitor on this server appear here.';
+$string['report_lastchecked'] = 'Last checked: {$a}';
+$string['report_load'] = 'Load {$a}';
+$string['report_nodata'] = 'No results from the server monitor yet';
+$string['report_nodata_desc'] = 'The server monitor has not sent results to this site yet. Set it up with the steps on the settings page; results appear here after its first run.';
+$string['report_runonserver'] = 'Run on the server:';
+$string['report_setup'] = 'Setup steps';
+$string['report_sslexpired'] = 'Expired';
+$string['report_stale'] = 'Results are more than 10 minutes old: check that the monitor cron job is running';
+$string['report_thisserver'] = 'This server:';
+$string['report_title'] = 'Site Down Alert health report';
+$string['report_view'] = 'View health report';
+$string['settings_alert_heading'] = 'Alerts';
+$string['settings_cooldown'] = 'Alert cooldown (minutes)';
+$string['settings_cooldown_desc'] = 'Least time between repeat alerts for the same site and problem, so a long outage does not flood the inbox.';
+$string['settings_db_warn_ms'] = 'Database warning level (ms)';
+$string['settings_db_warn_ms_desc'] = 'Warn when a simple database query takes longer than this. Twice this value counts as critical.';
+$string['settings_disk_warn'] = 'Disk warning level (%)';
+$string['settings_disk_warn_desc'] = 'Warn when the disk that holds moodledata is fuller than this.';
+$string['settings_email'] = 'Alert email address';
+$string['settings_email_desc'] = 'Where health warnings and down alerts are sent. Leave empty to send no email.';
+$string['settings_from'] = 'Alert from address';
+$string['settings_from_desc'] = 'From address of the emails the server monitor sends. Leave empty to use the site\'s no-reply address. Warnings sent from inside Moodle always use Moodle\'s outgoing mail settings.';
+$string['settings_health_heading'] = 'Health token';
+$string['settings_health_heading_desc'] = 'The token protects the health endpoint (/local/downalert/ping.php) and the monitor endpoint (/local/downalert/monitor_api.php). It is created when the plugin is installed. Requests without it are refused.';
+$string['settings_mem_warn'] = 'Memory warning level (%)';
+$string['settings_mem_warn_desc'] = 'Warn when server memory use is higher than this.';
+$string['settings_setup_desc'] = '<p>Moodle cannot email you when it is down itself. The <strong>server monitor</strong> is a small PHP script that runs on the server from cron every 3 minutes. It checks the site from outside Moodle and, when the site is down, emails the likely cause (disk full, web server or PHP-FPM stopped, database down, SSL expired and more) with the commands to fix it.</p>
+<p><strong>Step 1.</strong> Enter the alert email address below and save. Copy the health token.</p>
+<p><strong>Step 2.</strong> On the server, run the monitor once as the web server user to test it:</p>
+<pre>sudo -u www-data php {$a->monitor} --moodle-url={$a->url} --token=YOUR_HEALTH_TOKEN</pre>
+<p>You should see "Settings loaded from Moodle", then the site being checked.</p>
+<p><strong>Step 3.</strong> Add it to the web server user\'s crontab with <code>sudo crontab -u www-data -e</code>:</p>
+<pre>*/3 * * * * php {$a->monitor} --moodle-url={$a->url} --token=YOUR_HEALTH_TOKEN &gt;&gt; /tmp/sitedown.log 2&gt;&amp;1</pre>
+<p>The monitor keeps a copy of these settings on the server, so it can still send alerts when Moodle is down. Results appear in the health report after the first run.</p>
+<p><strong>Several sites on one server?</strong> Add one cron line per site, or list them in server-monitor/config.php (copy config.example.php). See the README for details.</p>
+<p>The monitor only reads system information (disk, memory, processes, logs, SSL). It runs read-only system commands such as <code>df</code>, <code>pgrep</code>, <code>ss</code> and <code>nginx -t</code>, and sends nothing anywhere except the alert email and the results to this site.</p>';
+$string['settings_setup_heading'] = 'Server monitor setup';
+$string['settings_thresholds_heading'] = 'Warning levels';
+$string['settings_token'] = 'Health token';
+$string['settings_token_desc'] = 'Letters, numbers, - and _ only. If you change it, update the token in the monitor\'s cron line too.';
+$string['status_down'] = 'Down';
+$string['status_ok'] = 'OK';
+$string['status_unknown'] = 'Unknown';
+$string['status_warn'] = 'Warning';
+$string['task_check_health'] = 'Site health check (early warning)';
+$string['task_noemail'] = 'Site Down Alert: no alert email set, so no email was sent.';
+$string['task_sendfailed'] = 'Site Down Alert: could not send the health warning to {$a}.';
+$string['task_sent'] = 'Site Down Alert: sent a health warning to {$a->email} ({$a->count} problems).';

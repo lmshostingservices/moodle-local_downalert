@@ -15,17 +15,16 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * local_downalert file.
+ * Admin settings and the Health report page for Site Down Alert.
  *
  * @package    local_downalert
- * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @copyright  2026 LMS Labs
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 defined('MOODLE_INTERNAL') || die();
 
 if ($hassiteconfig) {
-    // ── Health Report external page ───────────────────────────────────────────
     $ADMIN->add('reports', new admin_externalpage(
         'local_downalert_report',
         get_string('report_title', 'local_downalert'),
@@ -35,37 +34,28 @@ if ($hassiteconfig) {
 
     $settings = new admin_settingpage('local_downalert', get_string('pluginname', 'local_downalert'));
 
-    // ── Report link shortcut ──────────────────────────────────────────────────
-    $report_url = (new moodle_url('/local/downalert/report.php'))->out();
+    $reporturl = new moodle_url('/local/downalert/report.php');
     $settings->add(new admin_setting_heading(
         'local_downalert/report_link_heading',
         get_string('report_title', 'local_downalert'),
-        '<a href="' . $report_url . '" class="btn btn-primary btn-sm">'
-        . get_string('report_view', 'local_downalert') . '</a>'
-        . ' &nbsp;<span style="font-size:0.88em;color:#6b7280;">'
-        . get_string('report_desc', 'local_downalert') . '</span>'
+        html_writer::link($reporturl, get_string('report_view', 'local_downalert'), ['class' => 'btn btn-primary btn-sm'])
+            . ' ' . html_writer::span(get_string('report_desc', 'local_downalert'), 'small text-muted')
     ));
 
-    // ── Server Monitor Setup Instructions ────────────────────────────────────
+    $a = (object) [
+        'monitor' => $CFG->dirroot . '/local/downalert/server-monitor/monitor.php',
+        'url' => $CFG->wwwroot,
+    ];
     $settings->add(new admin_setting_heading(
         'local_downalert/setup_heading',
         get_string('settings_setup_heading', 'local_downalert'),
-        get_string('settings_setup_desc', 'local_downalert')
+        html_writer::div(get_string('settings_setup_desc', 'local_downalert', $a), 'local-downalert-setup')
     ));
 
-    // ── Alert & API key ───────────────────────────────────────────────────────
     $settings->add(new admin_setting_heading(
         'local_downalert/alert_heading',
         get_string('settings_alert_heading', 'local_downalert'),
         ''
-    ));
-
-    $settings->add(new admin_setting_configtext(
-        'local_downalert/platform_api_key',
-        get_string('settings_api_key', 'local_downalert'),
-        get_string('settings_api_key_desc', 'local_downalert'),
-        '',
-        PARAM_ALPHANUMEXT
     ));
 
     $settings->add(new admin_setting_configtext(
@@ -80,7 +70,7 @@ if ($hassiteconfig) {
         'local_downalert/alert_from',
         get_string('settings_from', 'local_downalert'),
         get_string('settings_from_desc', 'local_downalert'),
-        'noreply@moodle.example.com',
+        '',
         PARAM_EMAIL
     ));
 
@@ -92,13 +82,16 @@ if ($hassiteconfig) {
         PARAM_INT
     ));
 
-    // ── Health Endpoint ───────────────────────────────────────────────────────
     $settings->add(new admin_setting_heading(
         'local_downalert/health_heading',
         get_string('settings_health_heading', 'local_downalert'),
         get_string('settings_health_heading_desc', 'local_downalert')
     ));
 
+    if ($ADMIN->fulltree) {
+        // Make sure a token exists before the page shows it.
+        \local_downalert\local\status_store::token();
+    }
     $settings->add(new admin_setting_configtext(
         'local_downalert/health_token',
         get_string('settings_token', 'local_downalert'),
@@ -107,7 +100,6 @@ if ($hassiteconfig) {
         PARAM_ALPHANUMEXT
     ));
 
-    // ── Thresholds ────────────────────────────────────────────────────────────
     $settings->add(new admin_setting_heading(
         'local_downalert/thresholds_heading',
         get_string('settings_thresholds_heading', 'local_downalert'),

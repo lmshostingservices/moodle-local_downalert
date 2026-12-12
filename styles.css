@@ -1,0 +1,36 @@
+.local-downalert-report .local-downalert-card {
+    min-width: 8rem;
+}
+
+.local-downalert-report .local-downalert-num {
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.local-downalert-report .local-downalert-cmd {
+    display: block;
+    white-space: pre-wrap;
+    word-break: break-all;
+    background: #1e1e1e;
+    color: #e5e5e5;
+    border-radius: 0.25rem;
+    padding: 0.35rem 0.75rem;
+    margin: 0.2rem 0;
+}
+
+.local-downalert-report .local-downalert-meter {
+    display: inline-block;
+    width: 4rem;
+    height: 0.4rem;
+    vertical-align: middle;
+}
+
+.local-downalert-setup pre {
+    background: #1e1e1e;
+    color: #e5e5e5;
+    border-radius: 0.25rem;
+    padding: 0.6rem 0.9rem;
+    white-space: pre-wrap;
+    word-break: break-all;
+}

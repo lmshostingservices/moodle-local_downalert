@@ -15,36 +15,24 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * local_downalert file.
+ * Scheduled tasks for Site Down Alert.
  *
  * @package    local_downalert
- * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @copyright  2026 LMS Labs
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 defined('MOODLE_INTERNAL') || die();
 
 $tasks = [
     [
-        'classname'   => '\local_downalert\task\check_health',
-        'blocking'    => 0,
-        'minute'      => '*/5',
-        'hour'        => '*',
-        'day'         => '*',
-        'month'       => '*',
-        'dayofweek'   => '*',
-        'disabled'    => 0,
-    ],
-    [
-        // Register with the AI Grader platform daily so the server monitor
-        // can discover all sites automatically.
-        'classname'   => '\local_downalert\task\register_with_platform',
-        'blocking'    => 0,
-        'minute'      => '30',
-        'hour'        => '3',
-        'day'         => '*',
-        'month'       => '*',
-        'dayofweek'   => '*',
-        'disabled'    => 0,
+        'classname' => '\local_downalert\task\check_health',
+        'blocking' => 0,
+        'minute' => '*/5',
+        'hour' => '*',
+        'day' => '*',
+        'month' => '*',
+        'dayofweek' => '*',
+        'disabled' => 0,
     ],
 ];
