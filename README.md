@@ -1,6 +1,10 @@
 # Site Down Alert (local_downalert)
 
+## Summary
+
 Site Down Alert tells you when your Moodle™ site is in trouble or down, why, and how to fix it.
+
+## Description
 
 Moodle can't send an email when it is down itself, so the plugin has two parts:
 

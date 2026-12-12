@@ -27,9 +27,8 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-// phpcs:disable moodle.Commenting.InlineComment.NotCapital
+// No login here: the secret health token protects this endpoint.
 // pipeline-no-login: machine endpoint for the server monitor, protected by the secret health token.
-// phpcs:enable moodle.Commenting.InlineComment.NotCapital
 
 define('NO_MOODLE_COOKIES', true);
 define('AJAX_SCRIPT', true);
